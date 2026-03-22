@@ -7,8 +7,8 @@ import MyBids from "../../screens/company/my-bids";
 import MyDownloads from "../common/MyDownloads";
 import CreateListing from "./create-listing";
 import CompanyDashboard from "./dashboard";
+import MyAccount from "./my-account";
 import MyListings from "./my-listings";
-import CompanyProfile from "./profile";
 
 const Drawer = createDrawerNavigator();
 
@@ -65,8 +65,8 @@ export default function CompanyDrawer() {
       />
 
       <Drawer.Screen
-        name="Profile"
-        component={CompanyProfile}
+        name="My Account"
+        component={MyAccount}
         options={{
           drawerIcon: ({ color, size }) => (
             <Ionicons name="person-outline" size={size} color={color} />

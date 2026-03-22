@@ -1,8 +1,8 @@
 import { createDrawerNavigator } from "@react-navigation/drawer";
 import Dashboard from "../../screens/labour/dashboard";
 import MyBids from "../../screens/labour/my-bids";
-import Profile from "../../screens/labour/profile";
 import MyDownloads from "../common/MyDownloads";
+import MyAccount from "./my-account";
 
 const Drawer = createDrawerNavigator();
 
@@ -27,7 +27,7 @@ export default function LabourDrawer() {
       }}
     >
       <Drawer.Screen name="Dashboard" component={Dashboard} />
-      <Drawer.Screen name="Profile" component={Profile} />
+      <Drawer.Screen name="My Account" component={MyAccount} />
       <Drawer.Screen name="My Bids" component={MyBids} />
       <Drawer.Screen name="My Downloads" component={MyDownloads} />
     </Drawer.Navigator>

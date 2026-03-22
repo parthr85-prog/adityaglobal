@@ -4,7 +4,7 @@ import Dashboard from "../../screens/contractor/dashboard";
 import MyBids from "../../screens/contractor/my-bids";
 import MyListings from "../../screens/contractor/my-listings";
 import MyDownloads from "../common/MyDownloads";
-import Profile from "./profile";
+import MyAccount from "./my-account";
 
 const Drawer = createDrawerNavigator();
 
@@ -28,9 +28,9 @@ export default function ContractorDrawer() {
       }}
     >
       <Drawer.Screen name="Dashboard" component={Dashboard} />
-      <Drawer.Screen name="Profile" component={Profile} />
+      <Drawer.Screen name="My Account" component={MyAccount} />
       <Drawer.Screen name="Create Listing" component={CreateListing} />
-      <Drawer.Screen name="My Listings" component={MyListings} />
+      <Drawer.Screen name="MyListings" component={MyListings} />
       <Drawer.Screen name="My Bids" component={MyBids} />
       <Drawer.Screen name="My Downloads" component={MyDownloads} />
     </Drawer.Navigator>

@@ -1,6 +1,6 @@
 import auth from "@react-native-firebase/auth";
-import { useNavigation } from "@react-navigation/native";
-import { useState } from "react";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { useCallback, useState } from "react";
 import {
   Alert,
   Image,
@@ -13,7 +13,7 @@ import {
   TouchableOpacity,
   View
 } from "react-native";
-import { setRegistering } from "../../../registrationState";
+import { triggerAuthRefresh } from "../../../authRefresh";
 
 export default function Login() {
   const navigation = useNavigation();
@@ -21,10 +21,21 @@ export default function Login() {
   const [emailOrMobile, setEmailOrMobile] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false); // ✅ added
+  const [showPassword, setShowPassword] = useState(false);
+  const [success, setSuccess] = useState(false);
+
+  /* 🔥 RESET STATE WHEN SCREEN FOCUSES (FIXES LOGOUT ISSUE) */
+  useFocusEffect(
+    useCallback(() => {
+      setLoading(false);
+      setSuccess(false);
+      return () => {};
+    }, [])
+  );
 
   const handleLogin = async () => {
-    if (loading) return;
+    if (loading || success) return;
+
     if (!emailOrMobile || !password) {
       Alert.alert("Error", "Email/Mobile and password are required");
       return;
@@ -39,21 +50,23 @@ export default function Login() {
 
     try {
       setLoading(true);
-      setRegistering(false);
 
       await auth().signInWithEmailAndPassword(loginEmail, password);
 
+      setSuccess(true); // 🔒 lock after success
+      triggerAuthRefresh();
+
     } catch (error) {
       Alert.alert("Login Failed", error.message);
-    } finally {
-      setLoading(false);
+      setLoading(false); // 🔁 re-enable on error
     }
   };
-const contactSupport = () => {
-  Linking.openURL(
-    "mailto:info@torvanta.in?subject=Torvanta Support Request"
-  );
-};
+
+  const contactSupport = () => {
+    Linking.openURL(
+      "mailto:info@torvanta.in?subject=Torvanta Support Request"
+    );
+  };
 
   return (
     <KeyboardAvoidingView
@@ -72,16 +85,17 @@ const contactSupport = () => {
       </Text>
 
       <View style={styles.card}>
+
         <TextInput
           style={styles.input}
-          placeholder="Email or Mobile Number"
+          placeholder="Email Id"
           placeholderTextColor="#8FA3BF"
           value={emailOrMobile}
           onChangeText={setEmailOrMobile}
           autoCapitalize="none"
         />
 
-        {/* ✅ Password Field With Toggle */}
+        {/* 🔐 Password Field */}
         <View style={{ position: "relative" }}>
           <TextInput
             style={styles.input}
@@ -95,6 +109,7 @@ const contactSupport = () => {
           <TouchableOpacity
             onPress={() => setShowPassword(!showPassword)}
             style={styles.eyeButton}
+            disabled={loading || success}
           >
             <Text style={styles.eyeText}>
               {showPassword ? "Hide" : "Show"}
@@ -102,40 +117,63 @@ const contactSupport = () => {
           </TouchableOpacity>
         </View>
 
+        {/* 🔗 Forgot Password */}
         <TouchableOpacity
-  style={{ alignSelf: "flex-end", marginBottom: 14 }}
-  onPress={() => navigation.navigate("ForgotPassword")}
->
-  <Text style={{ color: "#D4AF37", fontSize: 13, fontWeight: "600" }}>
-    Forgot Password?
-  </Text>
-</TouchableOpacity>
+          style={{ alignSelf: "flex-end", marginBottom: 14 }}
+          onPress={() => {
+            if (loading || success) return;
+            navigation.navigate("ForgotPassword");
+          }}
+          disabled={loading || success}
+        >
+          <Text style={{ color: "#D4AF37", fontSize: 13, fontWeight: "600" }}>
+            Forgot Password?
+          </Text>
+        </TouchableOpacity>
 
+        {/* 🔴 LOGIN BUTTON */}
         <TouchableOpacity
-          style={styles.button}
+          style={[
+            styles.button,
+            (loading || success) && { opacity: 0.5 }
+          ]}
           onPress={handleLogin}
-          disabled={loading}
+          disabled={loading || success}
         >
           <Text style={styles.buttonText}>
             {loading ? "Logging in..." : "LOGIN"}
           </Text>
         </TouchableOpacity>
 
+        {/* 🟡 REGISTER BUTTON */}
         <TouchableOpacity
-          style={{ marginTop: 22 }}
-          onPress={() => navigation.navigate("RegisterRole")}
+          style={[
+            styles.button,
+            { marginTop: 22 },
+            (loading || success) && { opacity: 0.5 }
+          ]}
+          onPress={() => {
+            if (loading || success) return;
+            setSuccess(true); // 🔒 prevent double tap
+            navigation.navigate("Register");
+          }}
+          disabled={loading || success}
         >
-          <Text style={styles.link}>New user? Register</Text>
+          <Text style={styles.buttonText}>
+            New user? Register
+          </Text>
         </TouchableOpacity>
 
+        {/* 📧 SUPPORT */}
         <TouchableOpacity
-  style={styles.helpContainer}
-  onPress={contactSupport}
->
-  <Text style={styles.helpText}>
-    📧 For assistance: info@torvanta.in
-  </Text>
-</TouchableOpacity>
+          style={styles.helpContainer}
+          onPress={contactSupport}
+          disabled={loading || success}
+        >
+          <Text style={styles.helpText}>
+            📧 For assistance: info@torvanta.in
+          </Text>
+        </TouchableOpacity>
 
       </View>
     </KeyboardAvoidingView>
@@ -207,19 +245,12 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     fontSize: 16,
   },
-  link: {
-    textAlign: "center",
-    color: "#D4AF37",
-    fontWeight: "600",
-    fontSize: 14,
-  },
   helpContainer:{
-  marginTop:18,
-  alignItems:"center"
-},
-
-helpText:{
-  color:"#C7D2E2",
-  fontSize:12
-},
+    marginTop:18,
+    alignItems:"center"
+  },
+  helpText:{
+    color:"#C7D2E2",
+    fontSize:12
+  },
 });

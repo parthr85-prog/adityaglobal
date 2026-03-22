@@ -25,6 +25,31 @@ exports.verifyGST = onRequest(
         });
       }
 
+      const existing = await admin.firestore()
+  .collection("gstIndex")
+  .doc(gstNo)
+  .get();
+
+if (existing.exists) {
+  return res.json({
+    valid: false,
+    error: "GST already registered"
+  });
+}
+
+const userSnap = await admin.firestore()
+  .collection("users")
+  .where("gst", "==", gstNo)
+  .limit(1)
+  .get();
+
+if (!userSnap.empty) {
+  return res.json({
+    valid: false,
+    error: "GST already registered"
+  });
+}
+
       const response = await fetch("https://appyflow.in/api/verifyGST", {
         method: "POST",
         headers: {
@@ -388,7 +413,6 @@ async (request) => {
     }
 
     freeTrialUsers += 1;
-
     tx.set(statsRef,{
       freeTrialUsers: freeTrialUsers
     },{merge:true});
@@ -398,7 +422,7 @@ async (request) => {
         planId:"free_trial",
         freeTrial:true,
         startsAt: now,
-        expiresAt: expiry
+        expiresAt: expiry,
       }
     });
 

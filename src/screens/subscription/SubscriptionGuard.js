@@ -1,5 +1,4 @@
 import firestore from "@react-native-firebase/firestore";
-
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
@@ -7,85 +6,66 @@ import SubscriptionScreen from "./SubscriptionScreen";
 
 export default function SubscriptionGuard({ children, user }) {
 
+  const [checking, setChecking] = useState(true);
+  const [active, setActive] = useState(false);
 
+  useEffect(() => {
+    if (!user?.uid) return;
 
-const [checking,setChecking] = useState(true);
-const [active,setActive] = useState(false);
+    // 🔥 REAL-TIME LISTENER (CRITICAL FIX)
+    const unsubscribe = firestore()
+      .collection("users")
+      .doc(user.uid)
+      .onSnapshot(
+        (snap) => {
 
-useEffect(()=>{
+          if (!snap.exists) {
+            setActive(false);
+            setChecking(false);
+            return;
+          }
 
-const checkSubscription = async()=>{
+          const data = snap.data();
 
-try{
+          // wait until role exists
+          if (!data?.role) {
+            setChecking(false);
+            return;
+          }
 
-const snap = await firestore()
-.collection("users")
-.doc(user.uid)
-.get();
+          const expiresAt = data?.subscription?.expiresAt;
 
-if(!snap.exists){
-setActive(false);
-setChecking(false);
-return;
-}
+          if (!expiresAt) {
+            setActive(false);
+          } else {
+            const expiryDate = expiresAt.toDate();
+            setActive(expiryDate > new Date());
+          }
 
-const data = snap.data();
+          setChecking(false);
+        },
+        (error) => {
+          console.log("SUBSCRIPTION LISTENER ERROR:", error);
+          setActive(false);
+          setChecking(false);
+        }
+      );
 
-const expiresAt =
-data?.subscription?.expiresAt;
+    return unsubscribe;
 
-if(!expiresAt){
+  }, [user?.uid]);
 
-setActive(false);
+  if (checking) {
+    return (
+      <View style={{ flex:1, justifyContent:"center", alignItems:"center" }}>
+        <ActivityIndicator color="#D4AF37"/>
+      </View>
+    );
+  }
 
-}else{
+  if (!active) {
+    return <SubscriptionScreen />;
+  }
 
-const expiryDate =
-expiresAt.toDate();
-
-if(expiryDate > new Date()){
-setActive(true);
-}else{
-setActive(false);
-}
-
-}
-
-}catch(e){
-
-console.log("SUBSCRIPTION CHECK ERROR",e);
-setActive(false);
-
-}
-
-setChecking(false);
-
-};
-
-checkSubscription();
-
-},[]);
-
-if(checking){
-
-return(
-
-<View style={{flex:1,justifyContent:"center",alignItems:"center"}}>
-
-<ActivityIndicator color="#D4AF37"/>
-
-</View>
-
-);
-
-}
-
-if(!active){
-
-return <SubscriptionScreen/>;
-
-}
-
-return children;
-
+  return children;
 }

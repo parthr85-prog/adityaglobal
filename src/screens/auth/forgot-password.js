@@ -2,12 +2,12 @@ import auth from "@react-native-firebase/auth";
 import { useNavigation } from "@react-navigation/native";
 import { useState } from "react";
 import {
-    Alert,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  Alert,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from "react-native";
 
 export default function ForgotPassword() {
@@ -43,15 +43,10 @@ const [otpVerified, setOtpVerified] = useState(false);
     await confirm.confirm(otp);
 setOtpVerified(true);
 setStep(3);
-
   } catch (error) {
     Alert.alert("Invalid OTP");
   }
 };
-
-  
-
-
 
 const updatePassword = async () => {
 

@@ -35,6 +35,7 @@ export default function ViewUserProfile({ route }) {
 
   return (
     <ScrollView
+    style={{ flex: 1, backgroundColor: "#0B1F3B" }}
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}
     >

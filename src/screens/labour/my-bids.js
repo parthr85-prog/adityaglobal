@@ -22,73 +22,63 @@ const user = auth().currentUser;
 const [bids,setBids] = useState([]);
 const [loading,setLoading] = useState(true);
 
-useEffect(()=>{
+useEffect(() => {
 
-if(!user) return;
+  if (!user?.uid) return;
 
-const unsubscribe = firestore()
-.collection("bids")
-.where("bidBy","==",user.uid)
-.onSnapshot(async(snapshot)=>{
+  const unsubscribe = firestore()
+    .collection("bids")
+    .where("bidBy", "==", user.uid)
+    .onSnapshot(async (snapshot) => {
 
-try{
+      if (snapshot.empty) {
+        setBids([]);
+        setLoading(false);
+        return;
+      }
 
-const results = await Promise.all(
+      try {
+        const results = await Promise.all(
+          snapshot.docs.map(async (bidDoc) => {
 
-snapshot.docs.map(async(bidDoc)=>{
+            const bidData = bidDoc.data();
 
-const bidData = bidDoc.data();
+            const listingSnap = await firestore()
+              .collection("listings")
+              .doc(bidData.listingId)
+              .get();
 
-/* FETCH LISTING */
+            if (!listingSnap.exists) return null;
 
-const listingRef = firestore()
-.collection("listings")
-.doc(bidData.listingId);
+            const listingData = listingSnap.data();
 
-const listingSnap = await listingRef.get();
+            const creatorSnap = await firestore()
+              .collection("users")
+              .doc(listingData.createdBy)
+              .get();
 
-if(!listingSnap.exists) return null;
+            return {
+              id: bidDoc.id,
+              ...bidData,
+              listing: listingData,
+              creator: creatorSnap.exists ? creatorSnap.data() : null
+            };
+          })
+        );
 
-const listingData = listingSnap.data();
+        setBids(results.filter(Boolean));
 
-/* FETCH CREATOR PROFILE */
+      } catch (e) {
+        console.log("MY BIDS ERROR:", e);
+      } finally {
+        setLoading(false);
+      }
 
-const creatorRef = firestore()
-.collection("users")
-.doc(listingData.createdBy);
+    });
 
-const creatorSnap = await creatorRef.get();
+  return () => unsubscribe();
 
-return{
-
-id:bidDoc.id,
-...bidData,
-listing:listingData,
-creator:creatorSnap.exists ? creatorSnap.data() : null
-
-};
-
-})
-
-);
-
-setBids(results.filter(Boolean));
-
-}catch(e){
-
-console.log("MY BIDS ERROR:",e);
-
-}finally{
-
-setLoading(false);
-
-}
-
-});
-
-return ()=>unsubscribe();
-
-},[]);
+}, [user?.uid]);
 
 /* ---------------- COPY NUMBER ---------------- */
 
@@ -167,6 +157,10 @@ const confirmWithdraw = (bidId) => {
 return(
 
 <View style={styles.container}>
+
+  {!loading && bids.length === 0 && (
+  <Text style={styles.loading}>No bids found</Text>
+)}
 
 {loading ? (
 

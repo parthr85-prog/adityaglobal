@@ -28,35 +28,10 @@ const [processing,setProcessing] = useState(false);
 const [founderSlots,setFounderSlots] = useState(null);
 const [freeTrialSlots,setFreeTrialSlots] = useState(null);
 
+const [success, setSuccess] = useState(false);
+
 const goToDashboard = () => {
-
-if(role === "company"){
-
-navigation.reset({
-index:0,
-routes:[{name:"CompanyDashboard"}]
-});
-
-}
-
-else if(role === "contractor"){
-
-navigation.reset({
-index:0,
-routes:[{name:"ContractorDashboard"}]
-});
-
-}
-
-else if(role === "labour"){
-
-navigation.reset({
-index:0,
-routes:[{name:"LabourDashboard"}]
-});
-
-}
-
+  Alert.alert("Success", "Subscription activated");
 };
 
 const plans = {
@@ -167,6 +142,8 @@ loadUser();
 
 const subscribe = async () => {
 
+if (processing || success || isActive) return;
+
 try {
 
 setProcessing(true);
@@ -241,7 +218,7 @@ signature: payment.razorpay_signature,
 planId: role
 
 });
-
+setSuccess(true);
 Alert.alert("Success","Subscription activated",[
 {
 text:"Continue",
@@ -253,14 +230,14 @@ onPress:goToDashboard
 
 console.log("PAYMENT ERROR",e);
 Alert.alert("Payment Failed","Please try again");
+setProcessing(false);
 
 }
-
-setProcessing(false);
 
 };
 
 const startFreeTrial = async () => {
+if (processing || success || isActive) return;
 
 try{
 
@@ -271,29 +248,24 @@ const startTrial = functions()
 
 await startTrial();
 
+setSuccess(true);
 Alert.alert(
 "Free Trial Started",
 "You now have 30 days free access.",
-[
-{
-text:"Continue",
-onPress:goToDashboard
-}
-]
+[{text:"Continue",
+onPress:goToDashboard}]
 );
 
 }catch(e){
 
 console.log("FREE TRIAL ERROR",e);
-
 Alert.alert(
 "Free Trial Unavailable",
 "Free trial slots may be full."
 );
+setProcessing(false);
 
 }
-
-setProcessing(false);
 
 };
 
@@ -423,21 +395,24 @@ fontWeight:"700"
 {freeTrialSlots > 0 && !subscription?.freeTrial && !isActive && (
 
 <TouchableOpacity
-style={[styles.button,{backgroundColor:"#22C55E"}]}
+style={[styles.button,{backgroundColor:"#22C55E"}, ( processing || success || isActive )
+  && { opacity : 0.5}
+]}
 onPress={startFreeTrial}
+disabled={processing || success || isActive}
 >
 
 <Text style={styles.buttonText}>
-Start Free Trial
+{ processing ? "Processing..." : "Start Free Trial"}
 </Text>
 
 </TouchableOpacity>
 
 )}
 <TouchableOpacity
-style={styles.button}
+style={[styles.button, ( processing || success || isActive ) && { opacity : 0.5 }]}
 onPress={subscribe}
-disabled={processing || isActive}
+disabled={processing || isActive || success}
 >
 
 <Text style={styles.buttonText}>
@@ -454,6 +429,7 @@ disabled={processing || isActive}
 <TouchableOpacity
 style={styles.backButton}
 onPress={goToLogin}
+disabled={processing}
 >
 
 <Text style={styles.backText}>
